@@ -78,6 +78,7 @@ create policy "gecmis_ekle"     on public.gecmis   for insert to authenticated w
 grant select, insert, update, delete on public.uyeler, public.projeler, public.gecmis to authenticated;
 grant usage, select on sequence public.gecmis_id_seq to authenticated;
 revoke all on public.uyeler, public.projeler, public.gecmis from anon;
+revoke execute on function public.uye_mi(), public.yonetici_mi() from public, anon;
 grant execute on function public.uye_mi(), public.yonetici_mi() to authenticated;
 
 -- 6) Belgeler için gizli dosya alanı (herkese açık değil, en fazla 20 MB, sadece PDF ve fotoğraf)
