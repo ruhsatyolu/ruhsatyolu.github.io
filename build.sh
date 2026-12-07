@@ -21,6 +21,10 @@ cat <<'EOF'
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Ruhsat Yolu</title>
+<!-- Ortak veritabanı (Supabase). Bu anahtar herkese açık olacak şekilde tasarlanmıştır;
+     verileri giriş ve veritabanı kuralları korur. Gizli anahtar burada YOKTUR. -->
+<script>window.RY_CLOUD={url:'https://lizomlfsjevjlskxkdvi.supabase.co',key:'sb_publishable_aQ_SsqwNgIELhM45yPn1ow_Qgt62cyo'};</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 EOF
 # Kaynağın ilk iki satırı (charset ve title) yukarıda zaten var.
 tail -n +3 "$SRC"
