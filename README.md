@@ -1,22 +1,22 @@
 ﻿# Ruhsat Yolu
 
-Ä°nÅŸaat projelerinin ruhsata giden yolda nerede olduÄŸunu, hangi evrakÄ±n beklendiÄŸini ve kimin ilgilendiÄŸini gÃ¶steren evrak takip uygulamasÄ±.
+İnşaat projelerinin ruhsata giden yolda nerede olduğunu, hangi evrakın beklendiğini ve kimin ilgilendiğini gösteren evrak takip uygulaması.
 
-**Deneme sÃ¼rÃ¼mÃ¼:** TÃ¼m projeler, malikler ve belgeler Ã¶rnektir. DeÄŸiÅŸiklikler yalnÄ±zca kullanÄ±lan cihazda saklanÄ±r. GerÃ§ek, kiÅŸisel bilgi iÃ§eren belge yÃ¼klemeyin.
+**Deneme sürümü:** Uygulama boş açılır. Girilen bilgiler yalnızca kullanılan cihazda saklanır, başka cihazlar göremez. Gerçek, kişisel bilgi içeren belge yüklemeyin.
 
 ## Telefona kurmak
 
-- **Android (Chrome):** Siteyi aÃ§Ä±n â†’ saÄŸ Ã¼stteki â‹® menÃ¼ â†’ **Ana ekrana ekle** veya **UygulamayÄ± yÃ¼kle**.
-- **iPhone (Safari):** Siteyi aÃ§Ä±n â†’ alttaki **PaylaÅŸ** dÃ¼ÄŸmesi â†’ **Ana Ekrana Ekle**.
+- **Android (Chrome):** Siteyi açın → sağ üstteki ⋮ menü → **Ana ekrana ekle** veya **Uygulamayı yükle**.
+- **iPhone (Safari):** Siteyi açın → alttaki **Paylaş** düğmesi → **Ana Ekrana Ekle**.
 
-Simge ana ekrana gelir ve uygulama gibi tam ekran aÃ§Ä±lÄ±r.
+Simge ana ekrana gelir ve uygulama gibi tam ekran açılır.
 
 ## Dosyalar
 
-- `index.html`: UygulamanÄ±n kendisi (`build.sh` ile Ã¼retilir)
-- `manifest.webmanifest`: Telefonda uygulama gibi gÃ¶rÃ¼nmesi iÃ§in ad, renk ve simgeler
-- `sw.js`: Ä°nternet yokken de son sÃ¼rÃ¼mÃ¼n aÃ§Ä±lmasÄ±nÄ± saÄŸlar
+- `index.html`: Uygulamanın kendisi (`build.sh` ile üretilir)
+- `manifest.webmanifest`: Telefonda uygulama gibi görünmesi için ad, renk ve simgeler
+- `sw.js`: İnternet yokken de son sürümün açılmasını sağlar
 - `icon-*.png`, `apple-touch-icon.png`: Ana ekran simgeleri
-- `build.sh`: Claude iÃ§indeki sÃ¼rÃ¼mden bu siteyi Ã¼retir
+- `build.sh`: Claude içindeki sürümden bu siteyi üretir
 
-Site arama motorlarÄ±nda listelenmez (`noindex`); yalnÄ±zca baÄŸlantÄ±yÄ± bilenler aÃ§ar.
+Site arama motorlarında listelenmez (`noindex`); yalnızca bağlantıyı bilenler açar.

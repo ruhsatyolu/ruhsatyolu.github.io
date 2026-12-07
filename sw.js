@@ -1,4 +1,4 @@
-﻿// UygulamayÄ± telefona kaydeder: internet yokken de son sÃ¼rÃ¼m aÃ§Ä±lÄ±r.
+﻿// Uygulamayı telefona kaydeder: internet yokken de son sürüm açılır.
 const CACHE = 'ruhsat-yolu-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -12,7 +12,7 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Ã–nce internetten en yeni sÃ¼rÃ¼mÃ¼ dener, olmazsa kayÄ±tlÄ± sÃ¼rÃ¼mÃ¼ aÃ§ar.
+// Önce internetten en yeni sürümü dener, olmazsa kayıtlı sürümü açar.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
