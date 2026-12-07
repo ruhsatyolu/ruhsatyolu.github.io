@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Ruhsat Yolu · Supabase kurulumu
 -- Supabase panelinde: SQL Editor → New query → bu dosyanın tamamını
--- yapıştırın → EN ALTTAKİ e-posta satırını kendi adresinizle değiştirin → Run
+-- yapıştırın → Run. (İlk yöneticiyi tanımlamak için en alttaki 8. adıma bakın.)
 -- Bir kez çalıştırmak yeterli. Tekrar çalıştırmak zarar vermez.
 -- =====================================================================
 
@@ -74,6 +74,12 @@ create policy "projeler_sil"    on public.projeler for delete to authenticated u
 create policy "gecmis_oku"      on public.gecmis   for select to authenticated using (public.uye_mi());
 create policy "gecmis_ekle"     on public.gecmis   for insert to authenticated with check (public.uye_mi() and kim = (auth.jwt() ->> 'email'));
 
+-- Uygulamanın tablolara ulaşabilmesi için izin (kurallar yukarıda; listede olmayan yine göremez)
+grant select, insert, update, delete on public.uyeler, public.projeler, public.gecmis to authenticated;
+grant usage, select on sequence public.gecmis_id_seq to authenticated;
+revoke all on public.uyeler, public.projeler, public.gecmis from anon;
+grant execute on function public.uye_mi(), public.yonetici_mi() to authenticated;
+
 -- 6) Belgeler için gizli dosya alanı (herkese açık değil, en fazla 20 MB, sadece PDF ve fotoğraf)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('belgeler', 'belgeler', false, 20971520, array['application/pdf','image/jpeg','image/png','image/webp'])
@@ -91,8 +97,8 @@ do $$ begin
   alter publication supabase_realtime add table public.projeler;
 exception when duplicate_object then null; end $$;
 
--- 8) İLK YÖNETİCİ: aşağıdaki e-postayı kendi adresinizle, adı kendi adınızla değiştirin.
---    (Bu adresle Authentication → Users bölümünden de kullanıcı oluşturacaksınız.)
-insert into public.uyeler (email, ad, gorev, yonetici)
-values ('ornek@eposta.com', 'Ad Soyad', 'Yönetici', true)
-on conflict (email) do update set yonetici = true, aktif = true;
+-- 8) İLK YÖNETİCİ: Authentication → Users bölümünden ilk kullanıcıyı ekledikten sonra
+--    sadece aşağıdaki komutu çalıştırın; o ilk kullanıcı yönetici olur.
+-- insert into public.uyeler (email, ad, gorev, yonetici)
+-- select email, 'Yönetici', 'Yönetici', true from auth.users order by created_at limit 1
+-- on conflict (email) do update set yonetici = true, aktif = true;
