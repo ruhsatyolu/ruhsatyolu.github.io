@@ -214,6 +214,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 .rt{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .vbtn{font:inherit;font-size:14px;font-weight:600;padding:6px 12px;border-radius:8px;border:1.5px solid var(--em);background:var(--bg);color:var(--emd);cursor:pointer;min-height:36px;white-space:nowrap}
 .vbtn:hover,.vbtn:focus-visible{background:var(--em);color:#fff;outline:none}
+.start{max-width:760px}
+.steps{list-style:none;counter-reset:st;margin:8px 0 0;padding:0;display:grid;gap:14px}
+.steps li{counter-increment:st;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;align-items:start;border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.steps li::before{content:counter(st);grid-row:1/4;width:44px;height:44px;border-radius:10px;background:var(--em);color:#fff;font-weight:800;font-size:20px;display:grid;place-items:center}
+.steps b{font-size:17px}.steps span{color:var(--mut);font-size:15px}
+.steps .btn{justify-self:start;margin-top:8px;text-decoration:none;display:inline-flex;align-items:center}
 .empty{padding:24px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mut);text-align:center}
 @media(min-width:700px){.sheet{align-items:center}.box{border-radius:18px}}
 @media(max-width:700px){.top,.phead{grid-template-columns:minmax(0,1fr)}.doc{grid-template-columns:minmax(0,1fr) auto}.doc .pill{grid-column:1/-1}.big{font-size:34px}}
@@ -239,16 +245,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 </header>
 <main class="pad"><div class="wrap" id="app"></div></main>
 <footer class="pad"><div class="wrap">
-  <span>Deneme sürümü: tüm projeler, kişiler ve tarihler örnektir. Değişiklikler yalnızca bu cihazda saklanır.</span>
-  <button class="btn" data-act="reset" id="b-reset">Örnek verilere dön</button>
+  <span>Deneme sürümü: girdiğiniz bilgiler yalnızca bu cihazda saklanır, başka telefon ve bilgisayarlar göremez. Kişisel bilgi içeren gerçek belge yüklemeyin.</span>
+  <button class="btn" data-act="reset" id="b-reset">Tüm verileri sil</button>
 </div></footer>
 <div class="sheet" id="sheet" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <script>
 {
-const KEY='ruhsat-yolu-v3';
-const PEOPLE=[{n:'Ayşe Kaya',r:'Evrak sorumlusu'},{n:'Mehmet Demir',r:'Belediye takibi'},{n:'Zeynep Arslan',r:'Harita ve imar'},{n:'Burak Şahin',r:'Proje koordinatörü'},{n:'Elif Yıldız',r:'Noter ve malik işleri'},{n:'Can Öztürk',r:'Muhasebe'},{n:'Selin Aydın',r:'Mimari ofis'},{n:'Murat Koç',r:'Genel müdür'}];
+const KEY='ruhsat-yolu-v4';
 const K={imar:'Belediye – İmar ve Şehircilik',harita:'Belediye – Harita Şefliği',kd:'Belediye – Kentsel Dönüşüm',emlak:'Belediye – Emlak',enc:'Belediye Encümeni',bel:'Belediye – Vezne',bak:'Bakanlık İl Müdürlüğü',tapu:'Tapu Müdürlüğü',noter:'Noter',lis:'Lisanslı kuruluş',lih:'LİHKAB / Haritacı',mim:'Mimar / Müellif',zem:'Zemin etüt firması',yd:'Yapı denetim',mut:'Müteahhit',sef:'Şantiye şefi',fm:'Fenni mesul',isg:'İSG uzmanı',malik:'Malik',ayedas:'AYEDAŞ',iski:'İSKİ',igdas:'İGDAŞ',tel:'Türk Telekom / Türksat',muh:'Muhtarlık / Nüfus',ic:'Ofis içi',av:'Avukat'};
 const ST={bas:'Başlanmadı',haz:'Hazırlanıyor',kur:'Kurumda / bekleniyor',tam:'Tamamlandı',yen:'Yenilenmeli',yok:'Gerekmiyor'};
 function auto(p){const i=p.info||{},r={muellif:[],fenni:[],trafo:[]};
@@ -387,7 +392,8 @@ const since=s=>s?Math.round((T0-prs(s))/864e5):null;
 const short=s=>prs(s).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ok=(p,x)=>!x.c||COND[x.c](p);
-const whoOf=d=>d.who!=null?d.who:DPH[d.id].who;
+const whoOf=d=>null;
+const pn=w=>{const x=S.people[w];return x?x.n:''};
 const MF=[['tapu','Tapu','m2'],['kimlik','Kimlik','m3'],['vek','Vekâlet','m4'],['imza','Sözleşme imzası','k5']];
 const malN=p=>(p.maliks&&p.maliks.length)||p.malik||0;
 function stOf(p,d){
@@ -406,35 +412,10 @@ function malSum(p){
   return {n:sg.length,l:L.length,h,tot,miss:L.filter(m=>!m.imza).map(m=>m.ad),maj:h>50,all:sg.length===L.length};
 }
 
-function seed(){
-  const mk=(id,name,mah,ada,par,malik,f)=>Object.assign({id,name,mah,ada,par,malik,riskli:null,prs:false,muellif:false,fenni:false,trafo:false,d:{}},f);
-  const fill=(p,ids,a)=>{ids.forEach(pid=>{PH.find(x=>x.id===pid).docs.forEach(d=>{if(!ok(p,d))return;p.d[d.id]=d.opt?{s:'yok'}:{s:'tam',w:whoOf(d),since:ago(a+9),done:ago(a)}});a=Math.max(3,a-20)})};
-  const set=(p,id,s,n,note)=>{const d=DOC[id];const o={s,w:whoOf(d)};if(n!=null)o.since=ago(n);if(s==='tam')o.done=ago(Math.max(0,(n==null?3:n)-2));if(note)o.n=note;p.d[id]=o};
-  const mal=(p,h,c)=>{p.maliks=h.map((x,i)=>({ad:'Malik '+(i+1),hisse:x}));p.malik=h.length;Object.keys(c).forEach(f=>p.maliks.forEach((m,i)=>{if(i<c[f][0])m[f]=ago(c[f][1]+i%3)}))};
-  const A=mk('a','Örnek Proje A','Dudullu Mah.','1201','15',10,{riskli:true,info:{parsel:1180,oturum:520,insaat:4650,bb:32,bas:ago(180),hedef:ago(-120),mAlan:640,mBodrum:1,mYuk:15,mBitisik:true}});
-  fill(A,['malik','riskli','bakanlik','sozlesme','imar','avan'],170);set(A,'b5','tam',120);
-  mal(A,[12,10,10,10,10,10,10,10,9,9],{tapu:[10,172],kimlik:[10,172],vek:[10,168],imza:[10,112]});
-  ['y1','y2','y3a','y4','y8','y11','y13','y17','y18','y25'].forEach(i=>set(A,i,'tam',20));['y5','y6','y12'].forEach(i=>set(A,i,'tam',6));
-  set(A,'y7','kur',9);set(A,'y9','kur',12,'Abonelik kapatma yazısı bekleniyor');set(A,'y10','haz',4);set(A,'y14','kur',3,'Noter randevusu alındı');set(A,'y15','haz',6);set(A,'y19','haz',5);set(A,'y28','kur',16,'Asbest firması rapor tarihini erteledi');set(A,'y0','haz',3);set(A,'y29','haz',2);set(A,'y30','haz',2);set(A,'y31','haz',2);
-  const B=mk('b','Örnek Proje B','Atatürk Mah.','840','7',6,{riskli:false,prs:true,info:{parsel:640,oturum:280,insaat:1450,bb:10,bas:ago(130),hedef:ago(-200),mAlan:210,mBodrum:0,mYuk:6}});
-  fill(B,['malik','riskli','sozlesme'],140);mal(B,[25,20,15,15,15,10],{tapu:[6,142],kimlik:[6,142],vek:[6,140],imza:[6,100]});set(B,'h1','tam',332);set(B,'h2','tam',347);set(B,'h3','tam',300);set(B,'h4','kur',2,'Harç makbuzu muhasebede');B.d.h5={s:'yok'};
-  set(B,'t1','tam',60);set(B,'t2','tam',55);set(B,'t3','tam',8);B.d.t4={s:'yok'};set(B,'t5','kur',26,'Encümen gündemine alındı');
-  const C=mk('c','Örnek Proje C','Çakmak Mah.','312','22',12,{riskli:true,info:{parsel:2100,oturum:900,insaat:9800,bb:64,bas:ago(75),hedef:ago(-330),mAlan:1450,mBodrum:2,mYuk:24}});
-  fill(C,['malik','riskli'],90);set(C,'b1','tam',40);set(C,'b2','tam',30);set(C,'b3','tam',7);set(C,'b4','kur',9);set(C,'b5','haz',5);
-  mal(C,[10,10,9,9,8,8,8,8,8,8,7,7],{tapu:[12,88],kimlik:[12,88],vek:[12,85],imza:[7,3]});
-  set(C,'k1','tam',30);set(C,'k2','tam',20);set(C,'k3','tam',12);set(C,'k4','tam',6);C.d.k5={s:'haz',w:4,n:'5 malik ikinci noter gününe kaldı'};
-  const E=mk('e','Örnek Proje E','Tantavi Mah.','655','41',5,{info:{parsel:520,bas:ago(18),hedef:ago(-420)}});
-  set(E,'m1','tam',15);mal(E,[30,25,20,15,10],{tapu:[4,12],kimlik:[3,10],vek:[1,4]});
-  E.d.m2={w:4,n:'Malik 5 tapusunu tapu müdürlüğünden çıkaracak'};E.d.m4={w:4,n:'Malik 4 yurt dışında, konsolosluk vekâleti bekleniyor'};
-  const Dp=mk('d','Örnek Proje D','Esenevler Mah.','2210','3',8,{riskli:true,info:{parsel:860,oturum:400,insaat:3900,bb:24,bas:ago(430),hedef:ago(10),mAlan:520,mBodrum:1,mYuk:12}});
-  fill(Dp,['malik','riskli','bakanlik','sozlesme','imar','avan','yikim','zemin'],440);mal(Dp,[16,14,12,12,12,12,11,11],{tapu:[8,442],kimlik:[8,442],vek:[8,440],imza:[8,380]});set(Dp,'h1','tam',354);set(Dp,'h2','tam',354);
-  ['u1','u2','u3','u4'].forEach(i=>set(Dp,i,'tam',40));set(Dp,'u5','haz',6);set(Dp,'u6','kur',18,'İSKİ’ye iki kez gidildi');set(Dp,'u7','kur',7);
-  ['s3','s8','s9','s10'].forEach(i=>set(Dp,i,'tam',12));['s1','s2'].forEach(i=>set(Dp,i,'tam',5));set(Dp,'s4','tam',30);set(Dp,'s5','tam',30);set(Dp,'s6','kur',5);set(Dp,'s7','haz',3);set(Dp,'s11','haz',4);
-  return {projects:[A,B,C,Dp,E]};
-}
+function empty(){return {projects:[],people:[]}}
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
-if(!S||!Array.isArray(S.projects))S=seed();
+if(!S||!Array.isArray(S.projects))S=empty();if(!Array.isArray(S.people))S.people=[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const getP=id=>S.projects.find(p=>p.id===id);
 
@@ -474,16 +455,20 @@ function figs(){
 function waitBox(c){
   const k=c.open.find(o=>o.st.s==='kur'),h=c.open.find(o=>o.st.s==='haz');
   if(!c.cur)return '<div class="prep"><b>Yapı ruhsatı alındı.</b></div>';
-  if(k)return '<div class="wait">Bekliyoruz: <b>'+esc(k.d.n)+'</b>'+esc(K[k.st.k||k.d.k])+' · '+k.days+' gündür'+(k.st.w!=null?' · '+esc(PEOPLE[k.st.w].n):'')+'</div>';
-  if(h)return '<div class="prep">Hazırlanıyor: <b>'+esc(h.d.n)+'</b>'+esc([h.st.ml?h.st.mc+'/'+h.st.ml+' malik':'',h.st.w!=null?PEOPLE[h.st.w].n:''].filter(Boolean).join(' · '))+'</div>';
+  if(k)return '<div class="wait">Bekliyoruz: <b>'+esc(k.d.n)+'</b>'+esc(K[k.st.k||k.d.k])+' · '+k.days+' gündür'+(k.st.w!=null?' · '+esc(pn(k.st.w)):'')+'</div>';
+  if(h)return '<div class="prep">Hazırlanıyor: <b>'+esc(h.d.n)+'</b>'+esc([h.st.ml?h.st.mc+'/'+h.st.ml+' malik':'',h.st.w!=null?pn(h.st.w):''].filter(Boolean).join(' · '))+'</div>';
   return '<div class="prep">Sıradaki adım: <b>'+esc(c.cur.ph.n)+'</b>Henüz başlanmadı</div>';
 }
 function home(){
   const rows=S.projects.map(p=>{const c=calc(p);return '<tr><td class="nm"><a href="#p-'+esc(p.id)+'">'+esc(p.name)+'</a><span class="meta">'+esc(p.mah)+'</span></td>'+PH.map(ph=>{const x=c.phs.find(y=>y.ph===ph);const cl=!x?'c-na':x.complete?'c-done':x===c.cur?'c-cur':'c-todo';return '<td><span class="cell '+cl+'" title="'+esc(ph.n)+'">'+(x&&x.complete?'✓':x===c.cur&&x.need?Math.floor(x.pr/x.need*100):'')+'</span></td>'}).join('')+'<td class="pc">%'+c.pct+'</td></tr>'}).join('');
   const cards=S.projects.map(p=>{const c=calc(p);const cv=cover(p);return '<a class="card" href="#p-'+esc(p.id)+'">'+(cv?'<img class="cov" src="'+cv+'" alt="">':'')+'<div class="chead"><div><h3>'+esc(p.name)+'</h3><span class="meta">'+esc(p.mah)+' · Ada '+esc(p.ada)+' Parsel '+esc(p.par)+'</span></div><span class="big">%'+c.pct+'</span></div><div class="bar"><i style="width:'+c.pct+'%"></i></div><div><b>'+esc(c.cur?c.cur.ph.n:'Tamamlandı')+'</b> <span class="meta" style="display:inline">· aşama '+c.curNo+'/'+c.total+' · '+c.done+'/'+c.need+' evrak</span></div><div class="wkl">'+(c.week?'<b>Bu hafta +%'+c.weekPct+'</b> · '+c.week+' evrak tamamlandı':'Bu hafta tamamlanan evrak yok')+'</div>'+malLine(p,c)+waitBox(c)+(c.warn.length?'<ul class="warn">'+c.warn.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'')+'</a>'}).join('');
+  if(!S.projects.length){app.innerHTML='<div class="start"><h2>Başlayalım</h2><p class="lede">Henüz kayıt yok. Üç adımda ilk projenizi takip etmeye başlayın.</p><ol class="steps">'+
+    '<li><b>Ofisteki kişileri ekleyin.</b><span>Evraklarla kim ilgileniyorsa adını ve görevini girin.</span><a class="btn" href="#kisiler">Kişiler'+(S.people.filter(x=>!x.off).length?' ('+S.people.filter(x=>!x.off).length+' kişi)':'')+'</a></li>'+
+    '<li><b>Projeyi açın.</b><span>Ad, mahalle, ada/parsel ve malik sayısı yeterli. Evrak listesi şablondan kendiliğinden gelir.</span><button class="btn pri" data-act="yeni">+ Yeni proje</button></li>'+
+    '<li><b>Evrakları işleyin.</b><span>Malik tablosunu doldurun, evrakların durumunu değiştirin, belge yükleyin.</span></li></ol></div>';return}
   app.innerHTML='<div class="phead"><div><h2>Ruhsata giden yol</h2><p class="lede">Her satır bir proje, her kutu bir aşama. Pembe kutu projenin şu an bulunduğu aşama.</p></div><button class="btn pri" data-act="yeni">+ Yeni proje</button></div>'+
   '<div class="mx"><div class="scroll"><table><thead><tr><th></th>'+PH.map(ph=>'<th class="v">'+esc(ph.s)+'</th>').join('')+'<th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="legend"><span><i class="c-done"></i>Tamamlandı</span><span><i class="c-cur"></i>Şu anki aşama</span><span><i class="c-todo" style="box-shadow:inset 0 0 0 1.5px var(--line)"></i>Sırada</span><span><i class="c-na"></i>Bu projede yok</span></div></div>'+
-  (S.projects.length?'<div class="cards">'+cards+'</div>':'<div class="empty">Henüz proje yok. “Yeni proje” ile başlayın.</div>');
+  '<div class="cards">'+cards+'</div>';
 }
 function malLine(p,c){
   const L=p.maliks||[];if(!L.length)return '';
@@ -544,7 +529,7 @@ function rightInfo(st){
 function row(p,d,st){
   const nf=(st.files||[]).length,pill='<span class="pill s-'+st.s+'">'+ST[st.s]+'</span>';
   const vb=viewable(st)?'<button type="button" class="vbtn" data-view="'+esc(p.id)+'|'+d.id+'">Belgeyi gör</button>':'';
-  return '<div class="doc" role="button" tabindex="0" data-doc="'+esc(p.id)+'|'+d.id+'">'+pill+'<span><span class="dn">'+esc(d.n)+'</span>'+(st.ml?' <span class="tag">'+st.mc+'/'+st.ml+' malik</span>':'')+(d.opt?' <span class="tag">gerekirse</span>':'')+(nf?' <span class="tag">'+nf+' dosya</span>':'')+'<span class="meta">'+esc([K[st.k||d.k],d.q,st.w!=null?PEOPLE[st.w].n:''].filter(Boolean).join(' · '))+'</span>'+(st.n?'<span class="note">'+esc(st.n)+'</span>':'')+'</span><span class="rt">'+vb+rightInfo(st)+'</span></div>';
+  return '<div class="doc" role="button" tabindex="0" data-doc="'+esc(p.id)+'|'+d.id+'">'+pill+'<span><span class="dn">'+esc(d.n)+'</span>'+(st.ml?' <span class="tag">'+st.mc+'/'+st.ml+' malik</span>':'')+(d.opt?' <span class="tag">gerekirse</span>':'')+(nf?' <span class="tag">'+nf+' dosya</span>':'')+'<span class="meta">'+esc([K[st.k||d.k],d.q,st.w!=null?pn(st.w):''].filter(Boolean).join(' · '))+'</span>'+(st.n?'<span class="note">'+esc(st.n)+'</span>':'')+'</span><span class="rt">'+vb+rightInfo(st)+'</span></div>';
 }
 function project(id){
   const p=getP(id);if(!p){location.hash='#projeler';return}
@@ -580,13 +565,16 @@ function project(id){
 }
 function waits(){
   const all=[];S.projects.forEach(p=>calc(p).open.forEach(o=>all.push(o)));
-  const tb=list=>'<div class="scroll"><table class="tbl stack"><thead><tr><th>Evrak</th><th>Proje</th><th>Kimden</th><th>İlgilenen</th><th>Süre</th></tr></thead><tbody>'+list.map(o=>'<tr data-doc="'+esc(o.p.id)+'|'+o.d.id+'"><td data-l="Evrak"><b>'+esc(o.d.n)+'</b>'+(o.st.n?'<span class="note">'+esc(o.st.n)+'</span>':'')+'</td><td data-l="Proje">'+esc(o.p.name)+'</td><td data-l="Kimden">'+esc(K[o.st.k||o.d.k])+'</td><td data-l="İlgilenen">'+(o.st.w!=null?esc(PEOPLE[o.st.w].n):'—')+'</td><td data-l="Süre" class="'+(o.st.s==='kur'&&o.days>=14?'right long':'right')+'">'+(o.days!=null?o.days+' gün':'—')+'</td></tr>').join('')+'</tbody></table></div>';
+  const tb=list=>'<div class="scroll"><table class="tbl stack"><thead><tr><th>Evrak</th><th>Proje</th><th>Kimden</th><th>İlgilenen</th><th>Süre</th></tr></thead><tbody>'+list.map(o=>'<tr data-doc="'+esc(o.p.id)+'|'+o.d.id+'"><td data-l="Evrak"><b>'+esc(o.d.n)+'</b>'+(o.st.n?'<span class="note">'+esc(o.st.n)+'</span>':'')+'</td><td data-l="Proje">'+esc(o.p.name)+'</td><td data-l="Kimden">'+esc(K[o.st.k||o.d.k])+'</td><td data-l="İlgilenen">'+(o.st.w!=null?esc(pn(o.st.w)):'—')+'</td><td data-l="Süre" class="'+(o.st.s==='kur'&&o.days>=14?'right long':'right')+'">'+(o.days!=null?o.days+' gün':'—')+'</td></tr>').join('')+'</tbody></table></div>';
   const k=all.filter(o=>o.st.s==='kur').sort((a,b)=>(b.days||0)-(a.days||0)),h=all.filter(o=>o.st.s==='haz').sort((a,b)=>(b.days||0)-(a.days||0));
   app.innerHTML='<h2>Kurumda bekleyenler</h2><p class="lede">Başka bir kurumda ya da kişide olan evraklar, en uzun bekleyen en üstte. 14 gün ve üstü pembe.</p>'+(k.length?tb(k):'<div class="empty">Bekleyen evrak yok.</div>')+'<h2 style="margin-top:32px">Hazırlananlar</h2><p class="lede">Ofiste üzerinde çalışılan evraklar.</p>'+(h.length?tb(h):'<div class="empty">Hazırlanan evrak yok.</div>');
 }
 function people(){
   const all=[];S.projects.forEach(p=>calc(p).open.forEach(o=>all.push(o)));
-  app.innerHTML='<h2>Kim neyle ilgileniyor</h2><p class="lede">Her kişinin üzerindeki açık evraklar.</p><div class="people">'+PEOPLE.map((x,i)=>{const mine=all.filter(o=>o.st.w===i);const k=mine.filter(o=>o.st.s==='kur').length;return '<div class="pp"><h3>'+esc(x.n)+'</h3><span class="meta">'+esc(x.r)+'</span><div class="cnt"><span class="pill s-kur">'+k+' kurumda</span><span class="pill s-haz">'+(mine.length-k)+' hazırlanıyor</span></div>'+(mine.length?'<ul>'+mine.map(o=>'<li data-doc="'+esc(o.p.id)+'|'+o.d.id+'"><b>'+esc(o.d.n)+'</b><span class="meta">'+esc(o.p.name)+' · '+(o.days!=null?o.days+' gün':'')+'</span></li>').join('')+'</ul>':'<p class="meta" style="margin-top:10px">Açık evrak yok.</p>')+'</div>'}).join('')+'</div>';
+  const act=S.people.map((x,i)=>({x,i})).filter(o=>!o.x.off);
+  app.innerHTML='<div class="phead"><div><h2>Kim neyle ilgileniyor</h2><p class="lede">Ofisteki kişiler ve üzerlerindeki açık evraklar. Evraklarda “İlgilenen kişi” olarak bu listeden seçilir.</p></div><button class="btn pri" data-act="kisi">+ Kişi ekle</button></div>'+
+  (act.length?'':'<div class="empty">Henüz kişi eklenmedi. “Kişi ekle” ile ofisteki kişileri girin.</div>')+
+  '<div class="people">'+act.map(({x,i})=>{const mine=all.filter(o=>o.st.w===i);const k=mine.filter(o=>o.st.s==='kur').length;return '<div class="pp"><div class="chead"><div><h3>'+esc(x.n)+'</h3><span class="meta">'+esc(x.r||'Görev girilmedi')+'</span></div><button class="btn" style="min-height:36px;padding:4px 12px;font-size:14px" data-act="kisi" data-i="'+i+'">Düzenle</button></div><div class="cnt"><span class="pill s-kur">'+k+' kurumda</span><span class="pill s-haz">'+(mine.length-k)+' hazırlanıyor</span></div>'+(mine.length?'<ul>'+mine.map(o=>'<li data-doc="'+esc(o.p.id)+'|'+o.d.id+'"><b>'+esc(o.d.n)+'</b><span class="meta">'+esc(o.p.name)+' · '+(o.days!=null?o.days+' gün':'')+'</span></li>').join('')+'</ul>':'<p class="meta" style="margin-top:10px">Açık evrak yok.</p>')+'</div>'}).join('')+'</div>';
 }
 function template(){
   app.innerHTML='<h2>Evrak şablonu</h2><p class="lede">Her yeni proje bu listeyle açılır. Ofisle birlikte gözden geçirin: eksik evrak, gereksiz evrak, yanlış sıra veya yanlış kurum varsa not alıp iletin.</p>'+PH.map((ph,i)=>'<div class="tph"><span class="no todo" style="color:var(--ink)">'+(i+1)+'</span><h3>'+esc(ph.n)+'</h3>'+(ph.c?'<span class="tag">'+esc(COND_T[ph.c])+'</span>':'')+'</div>'+(ph.note?'<p class="phnote">'+esc(ph.note)+'</p>':'')+'<div class="scroll"><table class="tbl stack"><thead><tr><th>Evrak</th><th>Nitelik</th><th>Nereden</th><th>Koşul / not</th></tr></thead><tbody>'+ph.docs.map(d=>'<tr><td data-l="Evrak">'+esc(d.n)+'</td><td data-l="Nitelik">'+esc(d.q||'—')+'</td><td data-l="Nereden">'+esc(K[d.k])+'</td><td data-l="Not">'+esc([d.pm?'Her malik için ayrı':'',d.c?COND_T[d.c]:'',d.opt?'Gerekirse':'',d.valid?'1 yıl geçerli':'',d.fee3?'Harç 3 gün içinde':'',d.note||''].filter(Boolean).join(' · ')||'—')+'</td></tr>').join('')+'</tbody></table></div>').join('');
@@ -745,7 +733,7 @@ function openDoc(pid,did){
   (viewable(stOf(p,d))?'<p style="margin:12px 0 0"><button type="button" class="btn em" data-view="'+esc(p.id)+'|'+did+'">Belgeyi gör</button></p>':'')+
   (st.files&&st.files.length?'<ul class="files">'+st.files.map((f,i)=>'<li>'+(fileURL(f)?'<button type="button" class="lnk" data-view="'+esc(p.id)+'|'+did+'|f'+i+'">'+esc(f.name)+'</button>':esc(f.name)+' <span class="meta" style="display:inline">(dosya bu görünümde saklanmadı)</span>')+'<span class="meta">'+esc((f.m!=null&&L[f.m]?L[f.m].ad+' · ':'')+'Yüklendi: '+short(f.at))+'</span></li>').join('')+'</ul>':'')+
   '<form id="f-doc">'+stat+
-  '<div class="two"><label>İlgilenen kişi<select id="f-w"><option value="">Seçilmedi</option>'+PEOPLE.map((x,i)=>'<option value="'+i+'"'+(st.w===i?' selected':'')+'>'+esc(x.n)+' – '+esc(x.r)+'</option>').join('')+'</select></label><label>Kimden bekleniyor<select id="f-k">'+Object.keys(K).map(k=>'<option value="'+k+'"'+((st.k||d.k)===k?' selected':'')+'>'+esc(K[k])+'</option>').join('')+'</select></label></div>'+
+  '<div class="two"><label>İlgilenen kişi<select id="f-w"><option value="">'+(S.people.some(x=>!x.off)?'Seçilmedi':'Önce Kişiler sekmesinden kişi ekleyin')+'</option>'+S.people.map((x,i)=>x.off&&st.w!==i?'':'<option value="'+i+'"'+(st.w===i?' selected':'')+'>'+esc(x.n)+(x.r?' – '+esc(x.r):'')+'</option>').join('')+'</select></label><label>Kimden bekleniyor<select id="f-k">'+Object.keys(K).map(k=>'<option value="'+k+'"'+((st.k||d.k)===k?' selected':'')+'>'+esc(K[k])+'</option>').join('')+'</select></label></div>'+
   '<div class="two"><label>Başlangıç tarihi<input type="date" id="f-since" value="'+esc(st.since||'')+'"></label><label>Tamamlanma tarihi<input type="date" id="f-done" value="'+esc(st.done||'')+'"></label></div>'+
   '<label>Not<textarea id="f-n" rows="2">'+esc(st.n||'')+'</textarea></label><div class="acts"><button type="button" class="btn" data-act="kapat">Vazgeç</button><button class="btn pri" type="submit">Kaydet</button></div></form></div>';
   sheet.hidden=false;
@@ -781,7 +769,7 @@ function sampleURL(p,d,mi){
   x.fillRect(70,y+18,W-140,3);y+=70;
   const rows=[['Proje',p.name],['Mahalle',p.mah],['Ada / Parsel',p.ada+' / '+p.par]];
   if(m)rows.push(['Malik',m.ad],['Hisse','%'+m.hisse]);
-  rows.push(['Nitelik',d.q||'—'],['Belge tarihi',dt?ld(dt):'—'],['Dosyayı alan',st.w!=null?PEOPLE[st.w].n:'—']);
+  rows.push(['Nitelik',d.q||'—'],['Belge tarihi',dt?ld(dt):'—'],['Dosyayı alan',st.w!=null?pn(st.w):'—']);
   rows.forEach(r=>{x.fillStyle='#56615b';x.font=F(17);x.fillText(r[0],70,y);x.fillStyle='#0b0b0b';x.font=F(19,600);x.fillText(String(r[1]).slice(0,48),290,y);x.fillStyle='#dde4e0';x.fillRect(70,y+14,W-140,1);y+=46});
   y+=20;
   if(d.id==='m3'){
@@ -841,6 +829,16 @@ function newProject(){
     const n=Math.max(1,Math.min(200,+q('#n-malik')||1)),hs=Math.round(100/n*100)/100;
     S.projects.push({id,name:q('#n-name'),mah:q('#n-mah'),ada:q('#n-ada')||'—',par:q('#n-par')||'—',malik:n,maliks:Array.from({length:n},(_,i)=>({ad:'Malik '+(i+1),hisse:i===n-1?Math.round((100-hs*(n-1))*100)/100:hs})),info:{},riskli:null,prs:false,muellif:false,fenni:false,trafo:false,d:{}});save();closeSheet();location.hash='#p-'+id;});
 }
+function editPerson(i){
+  const x=i!=null?S.people[i]:null;
+  sheet.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-labelledby="ps-t"><h2 id="ps-t">'+(x?'Kişiyi düzenle':'Kişi ekle')+'</h2><span class="meta">Evraklarda “İlgilenen kişi” olarak seçilir.</span><form id="f-per"><label>Ad soyad<input id="ps-n" required maxlength="60" value="'+esc(x?x.n:'')+'" autocomplete="off"></label><label>Görev<input id="ps-r" maxlength="60" placeholder="Örneğin: Belediye takibi" value="'+esc(x?x.r||'':'')+'" autocomplete="off"></label>'+
+    '<div class="acts">'+(x?'<button type="button" class="btn" data-act="kisisil" data-i="'+i+'" style="margin-right:auto">Listeden çıkar</button>':'')+'<button type="button" class="btn" data-act="kapat">Vazgeç</button><button class="btn pri" type="submit">'+(x?'Kaydet':'Ekle')+'</button></div>'+
+    (x?'<span class="meta">Listeden çıkarılan kişinin eski evraklardaki adı kaybolmaz.</span>':'')+'</form></div>';
+  sheet.hidden=false;sheet.querySelector('#ps-n').focus();
+  sheet.querySelector('#f-per').addEventListener('submit',e=>{e.preventDefault();const n=sheet.querySelector('#ps-n').value.trim(),r=sheet.querySelector('#ps-r').value.trim();if(!n)return;
+    if(x){x.n=n;x.r=r}else S.people.push({n,r});save();closeSheet();render();
+    if(!x){const b=document.querySelector('[data-act=kisi]:not([data-i])');if(b)b.focus()}});
+}
 const confirmArm={};
 function twoStep(btn,key,label,fn){if(confirmArm[key]){confirmArm[key]=0;fn()}else{confirmArm[key]=1;const old=btn.textContent;btn.textContent=label;setTimeout(()=>{confirmArm[key]=0;if(btn.isConnected)btn.textContent=old},4000)}}
 document.addEventListener('click',e=>{
@@ -848,7 +846,9 @@ document.addEventListener('click',e=>{
   if(a){const act=a.dataset.act;const pid=(location.hash.match(/^#p-(.+)/)||[])[1];
     if(act==='kapat')closeSheet();
     else if(act==='yeni')newProject();
-    else if(act==='reset')twoStep(a,'reset','Emin misiniz? Tekrar basın',()=>{S=seed();save();location.hash='#projeler';render();a.textContent='Örnek verilere dön'});
+    else if(act==='reset')twoStep(a,'reset','Her şey silinsin mi? Tekrar basın',()=>{S=empty();save();location.hash='#projeler';render();a.textContent='Tüm verileri sil'});
+    else if(act==='kisi')editPerson(a.dataset.i==null?null:+a.dataset.i);
+    else if(act==='kisisil'){const i=+a.dataset.i;twoStep(a,'kisisil'+i,'Emin misiniz? Tekrar basın',()=>{if(S.people[i])S.people[i].off=true;save();closeSheet();render()})}
     else if(act==='sil'&&pid)twoStep(a,'sil','Silinsin mi? Tekrar basın',()=>{S.projects=S.projects.filter(p=>p.id!==pid);save();location.hash='#projeler'});
     else if(act==='geri'&&pid){const p=getP(pid);PH.find(x=>x.id==='imar').docs.forEach(d=>{const st=p.d[d.id];if(st&&st.s==='tam')p.d[d.id]={s:'yen',w:st.w,n:'Eski parsel belgesi ('+short(st.done||fmt(T0))+'), yenisi alınmalı'}});save();render()}
     else if(act==='filtre'){onlyOpen=a.checked;render()}
