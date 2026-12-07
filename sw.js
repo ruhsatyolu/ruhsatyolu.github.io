@@ -1,5 +1,5 @@
 ﻿// Uygulamayı telefona kaydeder: internet yokken de son sürüm açılır.
-const CACHE = 'ruhsat-yolu-v2';
+const CACHE = 'ruhsat-yolu-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
