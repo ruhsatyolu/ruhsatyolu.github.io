@@ -15,7 +15,7 @@
 <title>Ruhsat Yolu</title>
 <!-- Ortak veritabanı (Supabase). Bu anahtar herkese açık olacak şekilde tasarlanmıştır;
      verileri giriş ve veritabanı kuralları korur. Gizli anahtar burada YOKTUR. -->
-<script>window.RY_CLOUD={url:'https://lizomlfsjevjlskxkdvi.supabase.co',key:'sb_publishable_aQ_SsqwNgIELhM45yPn1ow_Qgt62cyo'};</script>
+<script>window.RY_CLOUD={url:'https://lizomlfsjevjlskxkdvi.supabase.co',key:'sb_publishable_aQ_SsqwNgIELhM45yPn1ow_Qgt62cyo',ofis:'ruhsatyolu-ofis@example.com'};</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -489,14 +489,14 @@ async function sync(){
         if(error)throw error;if(!data.length){await conflict(id);continue}REV[id]=data[0].surum;
       }
       const ne=describe(id,LAST[id],cur[id]);LAST[id]=cur[id];wrote=true;
-      SB.from('gecmis').insert({proje_id:id,ne,kim:ME.email}).then(()=>{});
+      SB.from('gecmis').insert({proje_id:id,ne,kim:ME.email,ad:actor()}).then(()=>{});
     }
     for(const id of Object.keys(LAST)){
       if(id in cur)continue;
       const {data,error}=await SB.from('projeler').delete().eq('id',id).select('id');
       if(error)throw error;
       if(!data.length){const {data:r}=await SB.from('projeler').select('id,veri,surum').eq('id',id).maybeSingle();if(r)applyRow(r);else{delete LAST[id];delete REV[id]}toast('Projeyi yalnızca yönetici silebilir.',true);render();continue}
-      SB.from('gecmis').insert({proje_id:id,ne:'Proje silindi',kim:ME.email}).then(()=>{});
+      SB.from('gecmis').insert({proje_id:id,ne:'Proje silindi',kim:ME.email,ad:actor()}).then(()=>{});
       delete LAST[id];delete REV[id];wrote=true;
     }
     SYNC.err='';SYNC.fail=0;if(wrote)toast('Kaydedildi');
@@ -557,10 +557,10 @@ const OPEN={},LOCAL={};
 document.addEventListener('toggle',e=>{if(e.target.id==='mal')OPEN.mal=e.target.open;if(e.target.id==='gec'&&e.target.open)loadHist()},true);
 async function loadHist(){
   const pid=(location.hash.match(/^#p-(.+)/)||[])[1],el=document.getElementById('gec-l');if(!pid||!el||!SB)return;
-  const {data,error}=await SB.from('gecmis').select('kim,ne,zaman').eq('proje_id',pid).order('zaman',{ascending:false}).limit(30);
+  const {data,error}=await SB.from('gecmis').select('kim,ad,ne,zaman').eq('proje_id',pid).order('zaman',{ascending:false}).limit(30);
   if(!el.isConnected)return;
   if(error){el.innerHTML='<p class="meta">Geçmiş yüklenemedi.</p>';return}
-  el.innerHTML=data.length?'<ul class="hist">'+data.map(r=>'<li><b>'+esc(uyeAd(r.kim))+'</b> <span class="meta" style="display:inline">'+esc(new Date(r.zaman).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span><span>'+esc(r.ne)+'</span></li>').join('')+'</ul>':'<p class="meta">Henüz kayıt yok.</p>';
+  el.innerHTML=data.length?'<ul class="hist">'+data.map(r=>'<li><b>'+esc(r.ad||uyeAd(r.kim))+'</b> <span class="meta" style="display:inline">'+esc(new Date(r.zaman).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span><span>'+esc(r.ne)+'</span></li>').join('')+'</ul>':'<p class="meta">Henüz kayıt yok.</p>';
 }
 
 function figs(){
@@ -863,15 +863,34 @@ function closeSheet(){sheet.hidden=true;sheet.innerHTML='';if(DIRTY)render()}
 
 // ---- Giriş, hesap ve kullanıcılar (yalnızca bulut sürümü) ----
 let RT=null;
-function loginView(msg){
+// Ortak ofis girişi: herkes tek şifreyle girer, sonra adını seçer (geçmişte kimin ne yaptığı görünsün diye).
+const OFIS=CLOUD&&CLOUD.ofis?String(CLOUD.ofis).toLowerCase():'';
+const isOfis=()=>!!(ME&&OFIS&&ME.email===OFIS);
+const KIMKEY='ruhsat-yolu-kim';
+let KIM='';try{KIM=localStorage.getItem(KIMKEY)||''}catch(e){}
+const actor=()=>isOfis()?(KIM||'Ofis'):(ME&&ME.ad||'');
+function loginView(msg,adm){
   READY=false;document.body.classList.add('locked');
-  app.innerHTML='<div class="login"><h2>Giriş</h2><p class="lede">Ofis hesabınızla girin. Hesabınız yoksa yöneticiden isteyin.</p><form id="f-login"><label>E-posta<input id="l-e" type="email" autocomplete="username" inputmode="email" required></label><label>Şifre<input id="l-p" type="password" autocomplete="current-password" required></label><p class="mbad" id="l-msg"'+(msg?'':' hidden')+'>'+esc(msg||'')+'</p><div class="acts" style="justify-content:flex-start"><button class="btn pri" type="submit" id="l-b">Giriş yap</button></div><p class="meta">Şifrenizi unuttuysanız yöneticiden yeni şifre isteyin.</p></form></div>';
-  const f=document.getElementById('f-login');document.getElementById('l-e').focus();
+  const ofis=OFIS&&!adm;
+  app.innerHTML='<div class="login"><h2>Giriş</h2><p class="lede">'+(ofis?'Ofis şifresini girin. Her telefonda bir kez sorulur.':'Yönetici girişi: e-posta ve kendi şifreniz.')+'</p><form id="f-login">'+(ofis?'':'<label>E-posta<input id="l-e" type="email" autocomplete="username" inputmode="email" required></label>')+'<label>'+(ofis?'Ofis şifresi':'Şifre')+'<input id="l-p" type="password" autocomplete="current-password" required></label><p class="mbad" id="l-msg"'+(msg?'':' hidden')+'>'+esc(msg||'')+'</p><div class="acts" style="justify-content:flex-start"><button class="btn pri" type="submit" id="l-b">Giriş yap</button></div>'+
+    (OFIS?'<p class="meta"><button type="button" class="lnk" data-act="'+(ofis?'admgiris':'ofisgiris')+'">'+(ofis?'Yönetici girişi':'Ofis şifresiyle giriş')+'</button></p>':'<p class="meta">Şifrenizi unuttuysanız yöneticiden yeni şifre isteyin.</p>')+'</form></div>';
+  const f=document.getElementById('f-login');(document.getElementById('l-e')||document.getElementById('l-p')).focus();
   f.addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('l-b'),m=document.getElementById('l-msg');b.disabled=true;b.textContent='Giriş yapılıyor…';m.hidden=true;
-    const {data,error}=await SB.auth.signInWithPassword({email:document.getElementById('l-e').value.trim(),password:document.getElementById('l-p').value});
-    if(error||!data.session){b.disabled=false;b.textContent='Giriş yap';m.textContent=/invalid/i.test(error&&error.message||'')?'E-posta veya şifre hatalı.':'Giriş yapılamadı: '+(error&&error.message||'bilinmeyen hata');m.hidden=false;return}
+    const em=ofis?OFIS:document.getElementById('l-e').value.trim();
+    const {data,error}=await SB.auth.signInWithPassword({email:em,password:document.getElementById('l-p').value});
+    if(error||!data.session){b.disabled=false;b.textContent='Giriş yap';m.textContent=/invalid/i.test(error&&error.message||'')?(ofis?'Şifre hatalı.':'E-posta veya şifre hatalı.'):'Giriş yapılamadı: '+(error&&error.message||'bilinmeyen hata');m.hidden=false;return}
     startSession(data.session);});
 }
+function whoView(){
+  document.body.classList.add('locked');
+  const act=S.people.filter(x=>!x.off);
+  app.innerHTML='<div class="login"><h2>Siz kimsiniz?</h2><p class="lede">Adınızı seçin. Bu telefon hatırlar; yaptığınız değişiklikler geçmişte bu adla görünür.</p>'+
+    (act.length?'<div class="pbtns">'+act.map(x=>'<button type="button" class="btn" data-act="kimsec" data-n="'+esc(x.n)+'"><b>'+esc(x.n)+'</b>'+(x.r?'<span class="meta">'+esc(x.r)+'</span>':'')+'</button>').join('')+'</div>':'')+
+    '<form id="f-kim" style="margin-top:16px"><label>'+(act.length?'Listede yoksanız adınızı yazın':'Adınızı yazın')+'<input id="k-n" maxlength="60" autocomplete="name" required></label><div class="acts" style="justify-content:flex-start"><button class="btn pri" type="submit">Devam</button></div></form></div>';
+  document.getElementById('f-kim').addEventListener('submit',e=>{e.preventDefault();const n=document.getElementById('k-n').value.trim().replace(/\s+/g,' ');if(!n)return;
+    if(!S.people.some(x=>!x.off&&x.n.toLocaleLowerCase('tr')===n.toLocaleLowerCase('tr')))S.people.push({n,r:''});setKim(n)});
+}
+function setKim(n){KIM=n;try{localStorage.setItem(KIMKEY,n)}catch(e){}READY=true;document.body.classList.remove('locked');setupChrome();if(S.people.length)queueSync();render()}
 function noAccess(email){
   READY=false;document.body.classList.add('locked');
   app.innerHTML='<div class="login"><h2>Erişim yok</h2><p class="lede">'+esc(email)+' hesabının bu uygulamaya erişimi açık değil. Yöneticinizden sizi kullanıcı listesine eklemesini isteyin.</p><button class="btn" data-act="cikis">Çıkış yap</button></div>';
@@ -888,6 +907,7 @@ async function startSession(session){
     S=empty();REV={};LAST={};r.data.forEach(applyRow);
     signPaths(S.projects.map(p=>{const f=(((p.d||{}).y4||{}).files||[]).filter(f=>f.sp&&/^image\//.test(f.t||'')).pop();return f&&f.sp}).filter(Boolean));
     if(!RT)RT=SB.channel('projeler-canli').on('postgres_changes',{event:'*',schema:'public',table:'projeler'},onRemote).subscribe(st=>{if(st==='SUBSCRIBED'&&READY)refresh()});
+    if(isOfis()&&!KIM){whoView();return}
     READY=true;document.body.classList.remove('locked');setupChrome();render();
   }catch(e){app.innerHTML='<div class="empty">Veriler yüklenemedi: '+esc(e&&e.message||'bağlantı yok')+'<p style="margin-top:12px"><button class="btn" data-act="yenile">Tekrar dene</button></p></div>'}
 }
@@ -916,20 +936,34 @@ function setupChrome(){
   const nav=document.getElementById('nav');
   if(!document.getElementById('nav-hesap')){const a=document.createElement('a');a.href='#hesap';a.dataset.v='hesap';a.id='nav-hesap';nav.appendChild(a)}
   document.getElementById('nav-hesap').textContent=ME.yonetici?'Hesap ve kullanıcılar':'Hesap';
-  const ft=document.querySelector('footer .wrap span');if(ft)ft.textContent='Ortak sürüm: veriler ve belgeler şifreli girişle korunur, yalnızca kullanıcı listesindeki ofis çalışanları görebilir. Giriş yapan: '+ME.ad+'.';
+  const ft=document.querySelector('footer .wrap span');if(ft)ft.textContent='Ortak sürüm: veriler ve belgeler şifreli girişle korunur, yalnızca kullanıcı listesindeki ofis çalışanları görebilir. Giriş yapan: '+actor()+'.';
   const rb=document.getElementById('b-reset');if(rb)rb.remove();
 }
 function account(){
   const me=ME||{};
-  let h='<h2>Hesap</h2><p class="lede">'+esc(me.ad)+' · '+esc(me.email)+(me.gorev?' · '+esc(me.gorev):'')+(me.yonetici?' · Yönetici':'')+'</p><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="sifrem">Şifremi değiştir</button><button class="btn" data-act="cikis">Çıkış yap</button></div>';
-  if(me.yonetici)h+='<div class="phead" style="margin-top:32px"><div><h2>Kullanıcılar</h2><p class="lede">Uygulamaya yalnızca bu listedeki kişiler girebilir. Yeni kişiye geçici bir şifre verin; kişi girdikten sonra “Hesap” sayfasından kendi şifresini belirler.</p></div><button class="btn pri" data-act="uyeekle">+ Kullanıcı ekle</button></div><div id="uye-l"><p class="meta">Yükleniyor…</p></div>';
-  app.innerHTML=h;if(me.yonetici)loadUsers();
+  let h;
+  if(isOfis())h='<h2>Hesap</h2><p class="lede">Ortak ofis girişi · Bu telefonda: <b>'+esc(KIM||'—')+'</b></p><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="kimdeg">Adımı değiştir</button><button class="btn" data-act="cikis">Çıkış yap</button></div><p class="meta">Ortak şifreyi yalnızca yönetici değiştirebilir.</p>';
+  else h='<h2>Hesap</h2><p class="lede">'+esc(me.ad)+' · '+esc(me.email)+(me.gorev?' · '+esc(me.gorev):'')+(me.yonetici?' · Yönetici':'')+'</p><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="sifrem">Şifremi değiştir</button><button class="btn" data-act="cikis">Çıkış yap</button></div>';
+  if(me.yonetici&&!isOfis())h+=(OFIS?'<h2 style="margin-top:32px">Ortak ofis şifresi</h2><p class="lede">Ofisteki herkes bu tek şifreyle girer, sonra adını seçer. Şifre her telefonda bir kez sorulur.</p><div id="ofis-b"><p class="meta">Yükleniyor…</p></div>':'')+
+    '<div class="phead" style="margin-top:32px"><div><h2>'+(OFIS?'Kişisel hesaplar':'Kullanıcılar')+'</h2><p class="lede">'+(OFIS?'Ortak şifre dışında e-posta ve kendi şifresiyle girenler. Yönetici hesabınız burada.':'Uygulamaya yalnızca bu listedeki kişiler girebilir. Yeni kişiye geçici bir şifre verin; kişi girdikten sonra “Hesap” sayfasından kendi şifresini belirler.')+'</p></div><button class="btn'+(OFIS?'':' pri')+'" data-act="uyeekle">+ Kullanıcı ekle</button></div><div id="uye-l"><p class="meta">Yükleniyor…</p></div>';
+  app.innerHTML=h;if(me.yonetici&&!isOfis())loadUsers();
+}
+function ofisSheet(change){
+  sheet.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-labelledby="of-t"><h2 id="of-t">'+(change?'Ortak şifreyi değiştir':'Ortak ofis şifresini belirle')+'</h2><span class="meta">En az 8 karakter. Akılda kalan ama tahmin edilmesi zor bir şey seçin, örneğin kelime + sayı.</span><form id="f-of"><label>Ortak şifre<input id="of-p" required minlength="8" maxlength="72" autocomplete="off" spellcheck="false"></label>'+(change?'<p class="hint">Değiştirince herkes bir sonraki girişte yeni şifreyi girer. Açık oturumlar bir süre daha çalışabilir.</p>':'')+'<p class="mbad" id="of-m" hidden></p><div class="acts"><button type="button" class="btn" data-act="kapat">Vazgeç</button><button class="btn pri" type="submit" id="of-b">Kaydet</button></div></form></div>';
+  sheet.hidden=false;sheet.querySelector('#of-p').focus();
+  sheet.querySelector('#f-of').addEventListener('submit',async e=>{e.preventDefault();const b=sheet.querySelector('#of-b'),m=sheet.querySelector('#of-m'),pw=sheet.querySelector('#of-p').value;b.disabled=true;m.hidden=true;
+    try{await callFn(change?{islem:'sifre',email:OFIS,sifre:pw}:{islem:'ekle',email:OFIS,ad:'Ofis (ortak giriş)',gorev:null,yonetici:false,sifre:pw});
+      sheet.querySelector('.box').innerHTML='<h2>Ortak şifre kaydedildi</h2><div class="rd"><b>Ofise iletin</b><span>Adres: '+esc(location.origin+location.pathname)+'</span><span>Şifre: <b>'+esc(pw)+'</b></span><span class="meta">Herkes linki açıp bu şifreyi girer, sonra adını seçer.</span></div><div class="acts"><button class="btn pri" data-act="kapat">Tamam</button></div>';loadUsers()}
+    catch(err){m.textContent=err.message||'İşlem yapılamadı';m.hidden=false;b.disabled=false}});
 }
 async function loadUsers(){
   const {data,error}=await SB.from('uyeler').select('*').order('created_at');if(!error)UYE=data;
+  const ob=document.getElementById('ofis-b');
+  if(ob&&!error){const o=data.find(u=>u.email===OFIS);
+    ob.innerHTML=o?'<div class="acts" style="justify-content:flex-start;flex-wrap:wrap"><span class="pill '+(o.aktif?'s-tam':'s-yen')+'">'+(o.aktif?'Ortak giriş açık':'Ortak giriş kapalı')+'</span><button class="btn" data-act="ofisdeg">Ortak şifreyi değiştir</button><button class="btn" data-act="uyeaktif" data-e="'+esc(OFIS)+'">'+(o.aktif?'Ortak girişi kapat':'Ortak girişi aç')+'</button></div>':'<button class="btn pri" data-act="ofisyeni">Ortak ofis şifresini belirle</button>'}
   const el=document.getElementById('uye-l');if(!el)return;
   if(error){el.innerHTML='<p class="meta">Liste yüklenemedi.</p>';return}
-  el.innerHTML='<div class="scroll"><table class="tbl stack"><thead><tr><th>Ad</th><th>E-posta</th><th>Görev</th><th>Yetki</th><th></th></tr></thead><tbody>'+data.map(u=>{const self=u.email===ME.email;
+  el.innerHTML='<div class="scroll"><table class="tbl stack"><thead><tr><th>Ad</th><th>E-posta</th><th>Görev</th><th>Yetki</th><th></th></tr></thead><tbody>'+data.filter(u=>u.email!==OFIS).map(u=>{const self=u.email===ME.email;
     return '<tr'+(u.aktif?'':' class="off"')+'><td data-l="Ad"><b>'+esc(u.ad)+'</b>'+(self?' <span class="tag">siz</span>':'')+(u.aktif?'':' <span class="tag">erişim kapalı</span>')+'</td><td data-l="E-posta">'+esc(u.email)+'</td><td data-l="Görev">'+esc(u.gorev||'—')+'</td><td data-l="Yetki">'+(u.yonetici?'Yönetici':'Çalışan')+'</td><td data-l=""><span class="uact"><button class="btn sm" data-act="uyeduz" data-e="'+esc(u.email)+'">Düzenle</button><button class="btn sm" data-act="uyesifre" data-e="'+esc(u.email)+'">Yeni şifre</button>'+(self?'':'<button class="btn sm" data-act="uyeaktif" data-e="'+esc(u.email)+'">'+(u.aktif?'Erişimi kapat':'Erişimi aç')+'</button>')+'</span></td></tr>'}).join('')+'</tbody></table></div>';
 }
 function genPass(){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(12);crypto.getRandomValues(r);return Array.from(r,x=>a[x%a.length]).join('')}
@@ -1118,6 +1152,12 @@ document.addEventListener('click',e=>{
     else if(act==='msil'&&pid){const i=+a.dataset.m;twoStep(a,'msil'+i,'Emin misiniz?',()=>{const p=getP(pid);p.maliks.splice(i,1);p.malik=p.maliks.length;Object.values(p.d).forEach(st=>(st.files||[]).forEach(f=>{if(f.m===i)delete f.m;else if(f.m>i)f.m--}));save();render()})}
     else if(act==='up-no'){if(PEND){if(PEND.ctl)PEND.ctl.abort();if(PEND.url)URL.revokeObjectURL(PEND.url)}PEND=null;render()}
     else if(act==='up-prj'){if(PEND&&PEND.glob){PEND.pid=a.dataset.id;PEND.auto=false;render();const s=document.getElementById('up-sel');if(s)s.focus()}}
+    else if(act==='admgiris')loginView('',true);
+    else if(act==='ofisgiris')loginView();
+    else if(act==='kimsec')setKim(a.dataset.n);
+    else if(act==='kimdeg'){READY=false;whoView()}
+    else if(act==='ofisyeni')ofisSheet(false);
+    else if(act==='ofisdeg')ofisSheet(true);
     else if(act==='cikis'){a.disabled=true;READY=false;SB.auth.signOut().finally(()=>location.reload())}
     else if(act==='yenile')location.reload();
     else if(act==='sifrem')myPassSheet();

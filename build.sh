@@ -23,7 +23,7 @@ cat <<'EOF'
 <title>Ruhsat Yolu</title>
 <!-- Ortak veritabanı (Supabase). Bu anahtar herkese açık olacak şekilde tasarlanmıştır;
      verileri giriş ve veritabanı kuralları korur. Gizli anahtar burada YOKTUR. -->
-<script>window.RY_CLOUD={url:'https://lizomlfsjevjlskxkdvi.supabase.co',key:'sb_publishable_aQ_SsqwNgIELhM45yPn1ow_Qgt62cyo'};</script>
+<script>window.RY_CLOUD={url:'https://lizomlfsjevjlskxkdvi.supabase.co',key:'sb_publishable_aQ_SsqwNgIELhM45yPn1ow_Qgt62cyo',ofis:'ruhsatyolu-ofis@example.com'};</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 EOF
 # Kaynağın ilk iki satırı (charset ve title) yukarıda zaten var.

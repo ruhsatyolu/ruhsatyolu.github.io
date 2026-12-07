@@ -32,6 +32,7 @@ create table if not exists public.gecmis (
   ne       text not null,
   zaman    timestamptz not null default now()
 );
+alter table public.gecmis add column if not exists ad text;  -- ortak girişte seçilen kişi adı
 create index if not exists gecmis_proje_idx on public.gecmis (proje_id, zaman desc);
 
 -- 4) Yardımcı kontroller: giriş yapan kişi listede mi, yönetici mi?
