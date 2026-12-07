@@ -1,6 +1,6 @@
 ﻿// Uygulamayı telefona kaydeder: internet yokken de son sürüm açılır.
 // Veritabanı ve belge istekleri (supabase.co) asla kaydedilmez, her zaman doğrudan sunucuya gider.
-const CACHE = 'ruhsat-yolu-v4';
+const CACHE = 'ruhsat-yolu-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

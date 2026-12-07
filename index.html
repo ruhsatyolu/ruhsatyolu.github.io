@@ -235,6 +235,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 .uact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 tr.off td{opacity:.55}
 label.chk{display:flex;gap:8px;align-items:center}
+.pbtns{display:grid;gap:8px;margin-top:10px}.pbtns .btn{display:grid;gap:2px;text-align:left;padding:10px 14px;min-height:56px}.pbtns .btn .meta{font-weight:400}
 @media(min-width:700px){.sheet{align-items:center}.box{border-radius:18px}}
 @media(max-width:700px){.top,.phead{grid-template-columns:minmax(0,1fr)}.doc{grid-template-columns:minmax(0,1fr) auto}.doc .pill{grid-column:1/-1}.big{font-size:34px}}
 @media(max-width:600px){.tbl{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;flex:none}}
@@ -711,14 +712,18 @@ function upBox(p,glob){
     if(PEND.status==='reading')h+='<span class="meta">'+esc(PEND.name)+'</span><p class="guess">Claude belgeyi okuyor…</p><span class="meta">'+(glob?'Hangi proje ve hangi evrak olduğuna bakılıyor. ':'')+'Bu 10-30 saniye sürebilir. İlk seferde Claude kullanımı için izin istenir.</span><div class="upline"><button class="btn" data-act="up-no">Vazgeç</button></div>';
     else if(glob&&!p){
       h+='<span class="meta">'+esc(PEND.name)+'</span><p class="guess">'+esc(PEND.msg||(g&&g.belge?g.belge:'Hangi projeye ait?'))+'</p>'+(g&&g.proje_neden?'<p class="hint">'+esc(g.proje_neden)+'</p>':'')+'<span class="meta">'+(g?'Belge hiçbir projeyle kesin eşleşmedi. ':'')+'Projeyi seçin, sonra evrak listesi açılır.</span>'+
-        '<div class="upline" style="display:block"><label for="up-prj" class="meta">Proje</label><select id="up-prj"><option value="">Seçin…</option>'+S.projects.map(q=>'<option value="'+esc(q.id)+'">'+esc(q.name+' · '+q.mah+' · '+q.ada+'/'+q.par)+'</option>').join('')+'</select></div><div class="upline"><button class="btn" data-act="up-no">Vazgeç</button></div>';
+        (S.projects.length<=6?'<div class="pbtns">'+S.projects.map(q=>'<button type="button" class="btn" data-act="up-prj" data-id="'+esc(q.id)+'"><b>'+esc(q.name)+'</b><span class="meta">'+esc(q.mah+' · Ada '+q.ada+' Parsel '+q.par)+'</span></button>').join('')+'</div>':
+        '<div class="upline" style="display:block"><label for="up-prj" class="meta">Proje</label><select id="up-prj"><option value="">Seçin…</option>'+S.projects.map(q=>'<option value="'+esc(q.id)+'">'+esc(q.name+' · '+q.mah+' · '+q.ada+'/'+q.par)+'</option>').join('')+'</select></div>')+'<div class="upline"><button class="btn" data-act="up-no">Vazgeç</button></div>';
     }
     else{
       if(glob)h+='<span class="meta">'+(PEND.auto?'Bulunan proje':'Proje')+'</span><p class="guess" style="font-size:17px">'+esc(p.name)+' <span class="meta" style="display:inline">'+esc(p.mah+' · Ada '+p.ada+' Parsel '+p.par)+'</span></p>'+(PEND.auto&&g.proje_neden?'<span class="meta">'+esc(g.proje_neden)+'</span>':'')+
         '<div class="upline" style="display:block"><label for="up-prj" class="meta">'+(PEND.auto?'Yanlışsa başka proje seçin':'Proje')+'</label><select id="up-prj">'+S.projects.map(q=>'<option value="'+esc(q.id)+'"'+(q.id===p.id?' selected':'')+'>'+esc(q.name+' · '+q.mah+' · '+q.ada+'/'+q.par)+'</option>').join('')+'</select></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0 10px">';
       if(gid){const d=DOC[gid];h+='<span class="meta">Önerilen yer · güven %'+Math.round(+g.guven||0)+'</span><p class="guess">'+esc(d.n)+'</p><span class="meta">'+esc(DPH[gid].n+(d.g?' › '+d.g:''))+'</span>'+(g.neden?'<p class="hint">'+esc(g.neden)+'</p>':'')}
+      else if(PEND.manual)h+='<span class="meta">'+esc(PEND.name)+'</span><p class="guess">Hangi evrak?</p><span class="meta">Listede önce projenin şu anki aşamasındaki evraklar gelir.</span>';
       else h+='<span class="meta">'+esc(PEND.name)+'</span><p class="guess">'+esc(PEND.msg||'Belge listedeki bir evrakla eşleşmedi')+'</p>'+(g&&g.belge?'<span class="meta">Claude’un okuduğu: '+esc(g.belge)+'</span>':'')+'<span class="meta">Doğru evrakı aşağıdan seçin.</span>';
-      h+='<div class="upline" style="display:block"><label for="up-sel" class="meta">'+(gid?'Yanlışsa başka evrak seçin':'Evrak')+'</label><select id="up-sel">'+(gid?'':'<option value="">Seçin…</option>')+calc(p).phs.map(x=>'<optgroup label="'+esc(x.ph.n)+'">'+x.docs.map(y=>'<option value="'+y.d.id+'"'+(y.d.id===gid?' selected':'')+'>'+esc(y.d.n)+'</option>').join('')+'</optgroup>').join('')+'</select></div>'+malPick(p,gid,g)+exBox(p,g)+
+      const cp=calc(p),og=x=>x.docs.map(y=>'<option value="'+y.d.id+'"'+(y.d.id===gid?' selected':'')+'>'+esc(y.d.n)+(y.st.s==='tam'?' ✓':'')+'</option>').join('');
+      const ordered=cp.cur?[cp.cur].concat(cp.phs.filter(x=>x!==cp.cur)):cp.phs;
+      h+='<div class="upline" style="display:block"><label for="up-sel" class="meta">'+(gid?'Yanlışsa başka evrak seçin':'Evrak')+'</label><select id="up-sel">'+(gid?'':'<option value="">Seçin…</option>')+ordered.map(x=>'<optgroup label="'+esc((x===cp.cur?'Şu anki aşama · ':'')+(cp.phs.indexOf(x)+1)+'. '+x.ph.n)+'">'+og(x)+'</optgroup>').join('')+'</select></div>'+malPick(p,gid,g)+exBox(p,g)+
       '<label class="upline"><input type="checkbox" id="up-done" checked> Evrakı “Tamamlandı” olarak işaretle</label><div class="upline"><button class="btn pri" data-act="up-ok">Buraya ekle</button><button class="btn" data-act="up-no">Vazgeç</button></div>';
     }
     h+='</div></div>';
@@ -791,7 +796,7 @@ async function handleFile(pid,file,glob){
   if(PEND&&PEND.url)URL.revokeObjectURL(PEND.url);
   const isImg=file.type!=='application/pdf';
   const me={pid,glob:!!glob,file,name:file.name,url:isImg?URL.createObjectURL(file):'',status:'reading',guess:null,msg:''};PEND=me;render();
-  if(!(SAMPLE&&IMGOK)){me.status='ready';me.msg=glob?'Otomatik tanıma bu görünümde kullanılamıyor; projeyi seçin':'Otomatik tanıma bu görünümde kullanılamıyor';if(glob&&S.projects.length===1)me.pid=S.projects[0].id;if(PEND===me)render();return}
+  if(!(SAMPLE&&IMGOK)){me.status='ready';me.msg='';me.manual=true;if(glob&&S.projects.length===1)me.pid=S.projects[0].id;if(PEND===me){render();const s=document.getElementById('up-sel');if(s)s.focus({preventScroll:true})}return}
   try{
     let img=isImg?file:null;
     if(!isImg){img=await pdfToImage(file).catch(()=>null);if(img&&PEND===me){me.url=URL.createObjectURL(img);render()}}
@@ -1112,6 +1117,7 @@ document.addEventListener('click',e=>{
     else if(act==='madd'&&pid){const p=getP(pid);p.maliks=p.maliks||[];p.maliks.push({ad:'Malik '+(p.maliks.length+1),hisse:0});p.malik=p.maliks.length;OPEN.mal=true;save();render();const ins=document.querySelectorAll('#mal input.an');if(ins.length)ins[ins.length-1].focus()}
     else if(act==='msil'&&pid){const i=+a.dataset.m;twoStep(a,'msil'+i,'Emin misiniz?',()=>{const p=getP(pid);p.maliks.splice(i,1);p.malik=p.maliks.length;Object.values(p.d).forEach(st=>(st.files||[]).forEach(f=>{if(f.m===i)delete f.m;else if(f.m>i)f.m--}));save();render()})}
     else if(act==='up-no'){if(PEND){if(PEND.ctl)PEND.ctl.abort();if(PEND.url)URL.revokeObjectURL(PEND.url)}PEND=null;render()}
+    else if(act==='up-prj'){if(PEND&&PEND.glob){PEND.pid=a.dataset.id;PEND.auto=false;render();const s=document.getElementById('up-sel');if(s)s.focus()}}
     else if(act==='cikis'){a.disabled=true;READY=false;SB.auth.signOut().finally(()=>location.reload())}
     else if(act==='yenile')location.reload();
     else if(act==='sifrem')myPassSheet();
