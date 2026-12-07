@@ -78,6 +78,8 @@ create policy "gecmis_ekle"     on public.gecmis   for insert to authenticated w
 -- Uygulamanın tablolara ulaşabilmesi için izin (kurallar yukarıda; listede olmayan yine göremez)
 grant select, insert, update, delete on public.uyeler, public.projeler, public.gecmis to authenticated;
 grant usage, select on sequence public.gecmis_id_seq to authenticated;
+grant all on public.uyeler, public.projeler, public.gecmis to service_role;   -- uye-yonet fonksiyonu için
+grant usage, select on sequence public.gecmis_id_seq to service_role;
 revoke all on public.uyeler, public.projeler, public.gecmis from anon;
 revoke execute on function public.uye_mi(), public.yonetici_mi() from public, anon;
 grant execute on function public.uye_mi(), public.yonetici_mi() to authenticated;
